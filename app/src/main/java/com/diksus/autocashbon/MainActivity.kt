@@ -18,6 +18,8 @@ class MainActivity : Activity() {
   private lateinit var modal: EditText
   private lateinit var fisik: EditText
   private lateinit var hasil: TextView
+  private lateinit var apiKey: EditText
+  private lateinit var model: EditText
   private var lastText = ""
   private fun rp(n: Long) = "Rp" + java.text.NumberFormat.getInstance(java.util.Locale("id", "ID")).format(n)
 
@@ -29,6 +31,15 @@ class MainActivity : Activity() {
     ll.setPadding((16 * d).toInt(), (24 * d).toInt(), (16 * d).toInt(), (16 * d).toInt())
     fun tv(t: String, sz: Float = 14f) = TextView(this).apply { text = t; textSize = sz }
     ll.addView(tv("Auto Cash Bon", 22f))
+    ll.addView(tv("API key AI Studio (untuk baca struk gambar):"))
+    apiKey = EditText(this); apiKey.setText(Bridge.key(this))
+    apiKey.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+    ll.addView(apiKey)
+    ll.addView(tv("Model AI:"))
+    model = EditText(this); model.setText(Bridge.model(this)); ll.addView(model)
+    val sk = Button(this); sk.text = "SIMPAN KUNCI"
+    sk.setOnClickListener { Bridge.saveKey(this, apiKey.text.toString(), model.text.toString()); Toast.makeText(this, "Tersimpan", Toast.LENGTH_SHORT).show() }
+    ll.addView(sk)
     ll.addView(tv("Tempel daftar nomor bon, satu per baris:"))
     list = EditText(this); list.minLines = 5; list.gravity = android.view.Gravity.TOP
     list.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
@@ -39,6 +50,7 @@ class MainActivity : Activity() {
         Toast.makeText(this, "Aktifkan Auto Cash Bon di Aksesibilitas dulu", Toast.LENGTH_LONG).show()
         startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); return@setOnClickListener
       }
+      Bridge.saveKey(this, apiKey.text.toString(), model.text.toString())
       val bons = list.text.lines().map { it.trim() }.filter { it.isNotEmpty() }
       if (bons.isEmpty()) return@setOnClickListener
       Bridge.queue.clear(); Bridge.queue.addAll(bons); Bridge.failed.clear()
