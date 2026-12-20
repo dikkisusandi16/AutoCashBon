@@ -2,6 +2,7 @@
   android:accessibilityEventTypes="typeAllMask"
   android:accessibilityFeedbackType="feedbackGeneric"
   android:canRetrieveWindowContent="true"
+  android:canTakeScreenshot="true"
   android:accessibilityFlags="flagDefault"
   android:notificationTimeout="100"
   android:description="@string/desc"/>
