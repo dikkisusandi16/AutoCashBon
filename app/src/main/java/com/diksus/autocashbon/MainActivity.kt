@@ -1,25 +1,29 @@
 package com.diksus.autocashbon
 import android.app.Activity
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
-import android.os.Looper
 import android.provider.Settings
 import android.text.InputType
 import android.view.ViewGroup
 import android.widget.*
 
 class MainActivity : Activity() {
-  private val h = Handler(Looper.getMainLooper())
+  private val h = Handler()
   private lateinit var list: EditText
   private lateinit var out: TextView
   private lateinit var modal: EditText
   private lateinit var fisik: EditText
   private lateinit var hasil: TextView
+  private var lastText = ""
   private fun rp(n: Long) = "Rp" + java.text.NumberFormat.getInstance(java.util.Locale("id", "ID")).format(n)
 
   override fun onCreate(s: Bundle?) {
     super.onCreate(s)
+    Bridge.load(this)
     val d = resources.displayMetrics.density
     val ll = LinearLayout(this); ll.orientation = LinearLayout.VERTICAL
     ll.setPadding((16 * d).toInt(), (24 * d).toInt(), (16 * d).toInt(), (16 * d).toInt())
@@ -37,7 +41,7 @@ class MainActivity : Activity() {
       }
       val bons = list.text.lines().map { it.trim() }.filter { it.isNotEmpty() }
       if (bons.isEmpty()) return@setOnClickListener
-      Bridge.queue.clear(); Bridge.queue.addAll(bons); Bridge.results.clear(); Bridge.failed.clear()
+      Bridge.queue.clear(); Bridge.queue.addAll(bons); Bridge.failed.clear()
       Bridge.step = 0; Bridge.running = true; Bridge.status = "Buka layar Cetak Ulang Struk Kasir"
       Toast.makeText(this, "Sekarang buka layar Cetak Ulang Struk Kasir", Toast.LENGTH_LONG).show()
       moveTaskToBack(true)
@@ -46,6 +50,16 @@ class MainActivity : Activity() {
     val stop = Button(this); stop.text = "STOP"
     stop.setOnClickListener { Bridge.running = false; Bridge.status = "Dihentikan" }
     ll.addView(stop)
+    val copy = Button(this); copy.text = "SALIN HASIL"
+    copy.setOnClickListener {
+      val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+      cm.setPrimaryClip(ClipData.newPlainText("cash", lastText))
+      Toast.makeText(this, "Tersalin", Toast.LENGTH_SHORT).show()
+    }
+    ll.addView(copy)
+    val clr = Button(this); clr.text = "HAPUS SEMUA"
+    clr.setOnClickListener { Bridge.clear(this); Toast.makeText(this, "Dihapus", Toast.LENGTH_SHORT).show() }
+    ll.addView(clr)
     out = tv(""); ll.addView(out)
     ll.addView(tv("Modal awal laci (opsional):"))
     modal = EditText(this); modal.inputType = InputType.TYPE_CLASS_NUMBER; ll.addView(modal)
@@ -58,15 +72,24 @@ class MainActivity : Activity() {
   }
   private fun refresh() {
     val sb = StringBuilder()
-    sb.append("Status: ").append(Bridge.status).append("\nSisa antrean: ").append(Bridge.queue.size).append("\n\n")
-    var sum = 0L
-    for (r in Bridge.results.toList()) { sum += r.tot; sb.append(r.bon).append("  ").append(rp(r.tot)).append("  (tunai ").append(rp(r.tun)).append(")\n") }
+    sb.append("Status: ").append(Bridge.status).append("\nSisa antrean: ").append(Bridge.queue.size)
+      .append("\nBon tersimpan: ").append(Bridge.results.size).append("\n\n")
+    var sumCash = 0L; var sumTun = 0L; var sumKem = 0L
+    for (r in Bridge.results.toList()) {
+      val kem = r.tun - r.tot
+      sumCash += r.tot; sumTun += r.tun; sumKem += kem
+      sb.append(r.bon).append("\n  Tunai ").append(rp(r.tun)).append(" | Kembali ").append(rp(kem))
+        .append("\n  CASH LACI: ").append(rp(r.tot)).append("\n")
+    }
     if (Bridge.failed.isNotEmpty()) sb.append("\nGagal dibaca: ").append(Bridge.failed.joinToString(", ")).append("\n")
-    sb.append("\nTotal cash seharusnya dari bon: ").append(rp(sum))
-    out.text = sb.toString()
+    sb.append("\nTotal tunai diterima: ").append(rp(sumTun))
+    sb.append("\nTotal kembalian: ").append(rp(sumKem))
+    sb.append("\nTOTAL CASH SEHARUSNYA DI LACI: ").append(rp(sumCash))
+    lastText = sb.toString()
+    out.text = lastText
     val f = fisik.text.toString().toLongOrNull()
     if (f != null) {
-      val diff = f - (sum + (modal.text.toString().toLongOrNull() ?: 0L))
+      val diff = f - (sumCash + (modal.text.toString().toLongOrNull() ?: 0L))
       hasil.text = if (diff > 0) "PLUS " + rp(diff) else if (diff < 0) "MINUS " + rp(-diff) else "PAS"
     } else hasil.text = ""
     h.postDelayed({ refresh() }, 1000)
