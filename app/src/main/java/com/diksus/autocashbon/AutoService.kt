@@ -12,7 +12,7 @@ class AutoService : AccessibilityService() {
   private val loop = object : Runnable {
     override fun run() {
       try { tick() } catch (e: Exception) { Bridge.status = "Error: " + e.message }
-      h.postDelayed(this, 150)
+      h.postDelayed(this, 60)
     }
   }
   override fun onServiceConnected() { Bridge.connected = true; h.post(loop) }
@@ -54,7 +54,7 @@ class AutoService : AccessibilityService() {
         Bridge.step = 2; Bridge.at = now
       }
       2 -> {
-        if (now - Bridge.at < 150) return
+        if (now - Bridge.at < 80) return
         val btn = nodes.firstOrNull { tx(it).equals("Tampilkan Struk", true) }
         if (click(btn)) { Bridge.step = 3; Bridge.at = now }
       }
@@ -63,7 +63,7 @@ class AutoService : AccessibilityService() {
         val tot = Regex("Total Belanja\\s*([\\d.,]+)").find(j)?.groupValues?.get(1)?.let { num(it) }
         val tun = Regex("Tunai\\s*([\\d.,]+)").find(j)?.groupValues?.get(1)?.let { num(it) }
         if (tot != null && tun != null) {
-          Bridge.results.add(Row(Bridge.current ?: "", tot, tun))
+          Bridge.add(this, Row(Bridge.current ?: "", tot, tun))
           click(nodes.firstOrNull { tx(it).equals("Tutup", true) })
           Bridge.step = 4; Bridge.at = now
         } else if (now - Bridge.at > 4000) {
@@ -75,7 +75,7 @@ class AutoService : AccessibilityService() {
       4 -> {
         val gone = nodes.none { tx(it).contains("Total Belanja") }
         if (gone) Bridge.step = 0
-        else if (now - Bridge.at > 500) {
+        else if (now - Bridge.at > 300) {
           click(nodes.firstOrNull { tx(it).equals("Tutup", true) })
           Bridge.at = now
         }
