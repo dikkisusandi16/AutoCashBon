@@ -8,9 +8,14 @@ object Bridge {
   val results = ArrayList<Row>()
   val failed = ArrayList<String>()
   @Volatile var status = "Siap"
-  var current: String? = null
+  @Volatile var current: String? = null
   var step = 0
   var at = 0L
+  @Volatile var aiBusy = false
+  @Volatile var aiTried = false
+  @Volatile var aiFail = false
+  @Volatile var aiTot = -1L
+  @Volatile var aiTun = -1L
 
   fun add(c: Context, r: Row) { results.removeAll { it.bon == r.bon }; results.add(r); save(c) }
   fun save(c: Context) {
@@ -29,4 +34,9 @@ object Bridge {
     }
   }
   fun clear(c: Context) { results.clear(); failed.clear(); save(c) }
+  fun key(c: Context): String = c.getSharedPreferences("cash", 0).getString("key", "") ?: ""
+  fun model(c: Context): String = c.getSharedPreferences("cash", 0).getString("model", "gemini-flash-latest") ?: "gemini-flash-latest"
+  fun saveKey(c: Context, k: String, m: String) {
+    c.getSharedPreferences("cash", 0).edit().putString("key", k.trim()).putString("model", m.trim()).apply()
+  }
 }
