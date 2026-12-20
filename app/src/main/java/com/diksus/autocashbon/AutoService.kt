@@ -12,7 +12,7 @@ class AutoService : AccessibilityService() {
   private val loop = object : Runnable {
     override fun run() {
       try { tick() } catch (e: Exception) { Bridge.status = "Error: " + e.message }
-      h.postDelayed(this, 700)
+      h.postDelayed(this, 150)
     }
   }
   override fun onServiceConnected() { Bridge.connected = true; h.post(loop) }
@@ -54,7 +54,7 @@ class AutoService : AccessibilityService() {
         Bridge.step = 2; Bridge.at = now
       }
       2 -> {
-        if (now - Bridge.at < 700) return
+        if (now - Bridge.at < 150) return
         val btn = nodes.firstOrNull { tx(it).equals("Tampilkan Struk", true) }
         if (click(btn)) { Bridge.step = 3; Bridge.at = now }
       }
@@ -66,13 +66,20 @@ class AutoService : AccessibilityService() {
           Bridge.results.add(Row(Bridge.current ?: "", tot, tun))
           click(nodes.firstOrNull { tx(it).equals("Tutup", true) })
           Bridge.step = 4; Bridge.at = now
-        } else if (now - Bridge.at > 9000) {
+        } else if (now - Bridge.at > 4000) {
           Bridge.failed.add(Bridge.current ?: "")
           click(nodes.firstOrNull { tx(it).equals("Tutup", true) })
           Bridge.step = 4; Bridge.at = now
         }
       }
-      4 -> { if (now - Bridge.at > 1500) Bridge.step = 0 }
+      4 -> {
+        val gone = nodes.none { tx(it).contains("Total Belanja") }
+        if (gone) Bridge.step = 0
+        else if (now - Bridge.at > 500) {
+          click(nodes.firstOrNull { tx(it).equals("Tutup", true) })
+          Bridge.at = now
+        }
+      }
     }
   }
 }
